@@ -1,0 +1,21 @@
+name: tests
+on:
+  push:
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        test: [test_queue_order.py, test_reconcile.py, test_voice_desk.py]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install textual psutil
+      - name: Run ${{ matrix.test }}
+        env:
+          PYTHONPATH: src/voice_desk
+        run: python tests/${{ matrix.test }}
