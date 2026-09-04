@@ -1,51 +1,63 @@
 # Voice Desk
 
-Local, privacy-first pipeline for long voice notes and meetings:
+Локальный конвейер для длинных голосовых заметок и встреч, ориентированный на приватность:
 
-`phone / file → Syncthing inbox → interactive queue → transcript → optional speaker labels → optional structured summary`
+`телефон / файл → папка Syncthing → интерактивная очередь → транскрипт → говорящие → структурированные итоги`
 
-Voice Desk keeps audio and generated text on your computer. A Textual terminal UI lets you select only the recordings you want, choose a processing mode, reorder a batch, and monitor honest stage-based progress.
+Voice Desk хранит аудио и созданные материалы на вашем компьютере. Терминальный интерфейс на Textual позволяет выбрать нужные записи, назначить режим, изменить порядок пачки и следить за реальными этапами работы.
 
-![Voice Desk demo](docs/voice-desk.svg)
+![Демонстрация Voice Desk](docs/voice-desk.svg)
 
-## What it combines
+## Из чего состоит система
 
-- **Faster-Whisper** — regular transcription, currently using `medium` with CPU/INT8 defaults.
-- **WhisperX + pyannote** — word alignment and speaker diarization. Set speakers to `1` for a monologue, `0` for automatic detection, or provide an exact count.
-- **Ollama + Qwen 3.5 4B** — optional local `summary.md`: context, topics, decisions, tasks, ideas, disagreements, open questions, links/tools/materials, risks, and uncertain passages.
-- **Textual** — mouse and keyboard-friendly queue interface.
-- **Syncthing** — optional phone-to-PC delivery. Voice Desk also accepts manual file copies.
+- **Faster-Whisper** — обычная транскрибация; исходная конфигурация использует `medium` на CPU в режиме INT8.
+- **WhisperX + pyannote** — выравнивание слов, таймкоды и разделение говорящих. `1` означает монолог, `0` — автоматическое определение, также можно указать точное число участников.
+- **Ollama + Qwen 3.5 4B** — необязательный локальный `summary.md`: контекст, темы, решения, задачи, идеи, разногласия, вопросы, ссылки, инструменты, материалы, риски и сомнительные фрагменты. При наличии подходящих данных модель создаёт Markdown-таблицы и Mermaid-диаграммы.
+- **Textual** — очередь с управлением мышью и клавиатурой.
+- **Syncthing** — необязательная доставка записей с телефона. Файлы также можно добавлять вручную.
 
-## Important status
+## Состояние проекта
 
-This is a Windows-first, CPU-tested personal project extracted from a working installation. The repository is an early portable release: review the installer and try it with a short non-sensitive recording before relying on it. Existing environments are never modified by the installer unless you deliberately choose the same directory.
+Это Windows-first проект, выделенный из работающей персональной установки и проверенный на CPU. Переносимая версия пока ранняя: изучите установщик и сначала испытайте систему на короткой нечувствительной записи. Установщик не изменяет существующее окружение, если явно не выбрать ту же директорию.
 
-## Quick start
+## Быстрый старт
 
-Prerequisites: Windows 10/11, Python 3.11, `uv`, FFmpeg, Ollama, and enough free disk space. WhisperX diarization also needs a Hugging Face account, access to the pyannote model, and a local `hf auth login`.
+Понадобятся Windows 10/11, Python 3.11, `uv`, FFmpeg, Ollama и свободное место на диске. Для диаризации WhisperX также нужны аккаунт Hugging Face, принятые условия модели pyannote и локальный вход через `hf auth login`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Install.ps1 -InstallDir "$env:LOCALAPPDATA\VoiceDesk"
 ```
 
-Then run `Open-VoiceDesk.cmd` in the selected install directory. See [Windows installation](docs/INSTALL-WINDOWS.md), [phone sync](docs/PHONE-SYNC.md), and [usage](docs/USAGE.md).
+Затем запустите `Open-VoiceDesk.cmd` из выбранной директории. Подробности: [установка в Windows](docs/INSTALL-WINDOWS.md), [синхронизация телефона](docs/PHONE-SYNC.md) и [использование](docs/USAGE.md).
 
-## Output
+## Результаты
 
-Regular mode creates `transcript.md`, `transcript.txt`, and `transcript.json`. WhisperX adds word timestamps and `SPEAKER_00` labels. When explicitly selected, Ollama creates `summary.md` beside the WhisperX transcript.
+Обычный режим создаёт `transcript.md`, `transcript.txt` и `transcript.json`. WhisperX добавляет пословные таймкоды и метки `SPEAKER_00`. По отдельному выбору Ollama создаёт рядом `summary.md`.
 
-No recording-length limit is imposed by Voice Desk. Practical limits are disk space, RAM, model context, decoder support, and processing time.
+Voice Desk не вводит собственного ограничения длительности записи. Практические пределы определяются местом на диске, оперативной памятью, контекстом модели, поддержкой формата в FFmpeg и временем обработки.
 
-## Privacy
+## Таблицы и диаграммы в summary
 
-Never commit recordings, transcripts, summaries, models, logs, queue databases, `.env` files, tokens, or Syncthing identity/configuration. The included `.gitignore` blocks common forms of these files. Always review `git status` before publishing.
+Qwen получает указание выбирать визуализацию по смыслу:
 
-## Limitations
+- таблица — сравнение вариантов, задач, рисков или ресурсов;
+- `flowchart` — процесс, зависимости или развилки;
+- `timeline` — этапы и явно заданная последовательность;
+- `pie` — только если в записи действительно названы сопоставимые числа.
 
-- CPU transcription and especially WhisperX diarization can be slower than real time.
-- Speaker labels may split or merge people incorrectly.
-- Names, specialist terminology, and noisy speech may be mistranscribed.
-- A summary inherits transcription errors and can still contain LLM mistakes; verify important claims against the audio.
-- Windows sleep stops synchronization and processing until wake. Syncthing can relay between different networks while both devices are awake and online.
+Mermaid хранится прямо в Markdown. GitHub отображает его как диаграмму; просмотрщик без поддержки Mermaid покажет исходный код. Модель не должна вычислять доли, сроки или связи, которых нет в транскрипции. Важную информацию всё равно нужно сверять с записью.
 
-See [architecture](docs/ARCHITECTURE.md), [security](SECURITY.md), and [contributing](CONTRIBUTING.md).
+## Приватность
+
+Не добавляйте в Git записи, транскрипты, summary, модели, журналы, базу очереди, `.env`, токены или конфигурацию/ключи Syncthing. `.gitignore` исключает типичные варианты. Перед публикацией всегда проверяйте `git status`.
+
+## Ограничения
+
+- Транскрибация на CPU, особенно диаризация WhisperX, может идти медленнее длительности записи.
+- Диаризация иногда разделяет одного человека или объединяет разных людей.
+- Имена, профессиональные термины и шумная речь могут распознаваться неверно.
+- Summary наследует ошибки транскрипта; локальная LLM также способна ошибаться.
+- Небольшая 4B-модель иногда создаёт некорректный Mermaid-синтаксис — тогда остаются таблица и обычный текст.
+- Во время сна Windows синхронизация и обработка приостанавливаются.
+
+Подробнее: [архитектура](docs/ARCHITECTURE.md), [безопасность](SECURITY.md) и [участие в разработке](CONTRIBUTING.md).

@@ -1,0 +1,10 @@
+{
+  "model": "qwen3.5:4b",
+  "ollama_url": "http://127.0.0.1:11434",
+  "chunk_characters": 18000,
+  "poll_seconds": 30,
+  "request_timeout_seconds": 1800,
+  "num_ctx": 32768,
+  "temperature": 0.2,
+  "summary_schema_version": 2
+}

@@ -6,8 +6,8 @@ $uv = Get-Command uv -ErrorAction Stop
 if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { throw 'FFmpeg is required and was not found in PATH.' }
 New-Item -ItemType Directory -Force -Path $InstallDir,(Join-Path $InstallDir 'incoming'),(Join-Path $InstallDir 'logs'),(Join-Path $InstallDir 'state') | Out-Null
 Copy-Item -Path (Join-Path $source '*.py') -Destination $InstallDir -Force
-Copy-Item -LiteralPath (Join-Path $repo 'examples\config.json') -Destination (Join-Path $InstallDir 'config.json') -Force
-Copy-Item -LiteralPath (Join-Path $repo 'examples\summary-config.json') -Destination (Join-Path $InstallDir 'summary-config.json') -Force
+Copy-Item -LiteralPath (Join-Path $repo 'examples\config.example.json') -Destination (Join-Path $InstallDir 'config.json') -Force
+Copy-Item -LiteralPath (Join-Path $repo 'examples\summary-config.example.json') -Destination (Join-Path $InstallDir 'summary-config.json') -Force
 $env:UV_CACHE_DIR = Join-Path $InstallDir 'state\uv-cache'
 & $uv.Source venv (Join-Path $InstallDir '.tui-venv') --python 3.11
 & $uv.Source pip install --python (Join-Path $InstallDir '.tui-venv\Scripts\python.exe') --link-mode copy 'textual>=8.2,<9' 'psutil>=7.2,<8'
