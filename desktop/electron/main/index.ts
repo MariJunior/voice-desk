@@ -1,5 +1,28 @@
-import { app, BrowserWindow, session } from 'electron'
+import { app, BrowserWindow, session, ipcMain, protocol, net } from 'electron'
 import { join } from 'node:path'
+import { mkdir } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+import { startEditor } from './python'
+import type { Edit } from '../../shared/desktop'
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'voice-media',
+    privileges: { standard: true, secure: true, stream: true },
+  },
+])
+
+function validEdit(edit: Edit) {
+  return (
+    typeof edit?.id === 'string' &&
+    /^[a-f0-9]{64}$/.test(edit.id) &&
+    Number.isSafeInteger(edit.revision) &&
+    edit.revision >= 0 &&
+    Array.isArray(edit.texts) &&
+    edit.texts.length === 3 &&
+    edit.texts.every((t) => typeof t === 'string' && t.length <= 10000)
+  )
+}
 
 async function openWindow() {
   const window = new BrowserWindow({
@@ -16,6 +39,27 @@ async function openWindow() {
       sandbox: true,
       nodeIntegration: false,
     },
+  })
+  const profile = app.commandLine.hasSwitch('user-data-dir')
+    ? app.getPath('userData')
+    : join(app.getPath('temp'), 'voice-desk-studio-demo')
+  await mkdir(profile, { recursive: true })
+  const editor = startEditor(app.getAppPath(), profile)
+  app.once('before-quit', editor.stop)
+  const audio = pathToFileURL(join(profile, 'demo-v1', 'incoming', 'Три ноты.wav'))
+  protocol.handle('voice-media', (request) => {
+    if (request.url !== 'voice-media://demo/audio' || request.method !== 'GET')
+      return new Response(null, { status: 404 })
+    return net.fetch(audio.href, { headers: request.headers })
+  })
+  ipcMain.handle('document:open', (event) => {
+    if (event.senderFrame !== window.webContents.mainFrame) throw new Error('invalid')
+    return editor.request('open')
+  })
+  ipcMain.handle('document:save', (event, edit: Edit) => {
+    if (event.senderFrame !== window.webContents.mainFrame || !validEdit(edit))
+      throw new Error('invalid')
+    return editor.request('save', { id: edit.id, revision: edit.revision, texts: edit.texts })
   })
   window.removeMenu()
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))

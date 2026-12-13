@@ -13,6 +13,11 @@ NOTES = [(440, "Первая нота — ля."), (660, "Вторая нота 
 
 def create_workspace() -> Path:
     root = Path(tempfile.mkdtemp(prefix="voice-desk-demo-"))
+    populate(root)
+    return root
+
+
+def populate(root: Path, destination: Path | None = None) -> None:
     (root / "incoming").mkdir()
     (root / "state").mkdir()
     source = root / "incoming" / "Три ноты.wav"
@@ -38,11 +43,11 @@ def create_workspace() -> Path:
         )
 
     save("transcripts/Обычная запись", {
-        "metadata": {"source": str(source), "language": "ru", "audio_duration_seconds": 6},
+        "metadata": {"source": str((destination or root) / "incoming" / source.name), "language": "ru", "audio_duration_seconds": 6},
         "segments": segments,
     })
     save("whisperx-transcripts/Диалог", {
-        "source": str(source),
+        "source": str((destination or root) / "incoming" / source.name),
         "model": "demo",
         "language": "ru",
         "checkpoint_kind": "complete",
@@ -52,10 +57,9 @@ def create_workspace() -> Path:
         ],
     })
     save("whisperx-transcripts/Нет аудио", {
-        "source": str(root / "incoming" / "missing.wav"),
+        "source": str((destination or root) / "incoming" / "missing.wav"),
         "segments": segments,
     })
-    return root
 
 
 if __name__ == "__main__":
