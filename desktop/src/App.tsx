@@ -1,3 +1,16 @@
+import {
+  AudioLines,
+  Clock3,
+  Save,
+  Users,
+  FileText,
+  Play,
+  Search,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { Sidebar } from './Sidebar'
+import { Player, timestamp } from './Player'
+import { Button } from './shared/ui/Controls'
 import { useEffect, useRef, useState } from 'react'
 import type { Transcript } from '../shared/desktop'
 import styles from './App.module.css'
@@ -15,6 +28,21 @@ function explain(error: unknown) {
 }
 
 export function App() {
+  const [narrow, setNarrow] = useState(() => window.innerWidth <= 1050)
+  const [override, setOverride] = useState<boolean | undefined>(() =>
+    localStorage.getItem('sidebar') === 'collapsed' ? true : undefined,
+  )
+  useEffect(() => {
+    const resize = () => {
+      const compact = window.innerWidth <= 1050
+      if (compact !== narrow)
+        setOverride(localStorage.getItem('sidebar') === 'collapsed' ? true : undefined)
+      setNarrow(compact)
+    }
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [narrow])
+  const collapsed = override ?? narrow
   const [doc, setDoc] = useState<Transcript>()
   const [error, setError] = useState('')
   useEffect(() => {
@@ -34,40 +62,29 @@ export function App() {
     }
   }, [])
   return (
-    <main className={styles.screen}>
-      <header>
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 36 36"
-          fill="none"
-          strokeWidth="3.8"
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <path stroke="#ad8bff" d="M3 16v5m6-11v16m6-22v27" />
-          <path stroke="#9061fb" d="M21 10v16m6-13v10" />
-          <path stroke="#54dfd4" d="M33 16v4" />
-        </svg>
-        <h1>Voice Desk Studio</h1>
-        <span>Демо</span>
-      </header>
-      {doc ? (
-        <Editor initial={doc} />
-      ) : (
-        <p role="status">
-          {window.voiceDesk ? error || 'Открываем запись…' : 'Нет связи с Electron'}
-        </p>
-      )}
-    </main>
+    <div className={styles.shell} data-collapsed={collapsed}>
+      <Sidebar
+        collapsed={collapsed}
+        toggle={() => {
+          if (collapsed) localStorage.removeItem('sidebar')
+          else localStorage.setItem('sidebar', 'collapsed')
+          setOverride(!collapsed)
+        }}
+        title={doc?.title}
+      />
+      <div className={styles.work}>
+        {doc ? (
+          <Editor initial={doc} />
+        ) : (
+          <main tabIndex={-1} className={styles.notice}>
+            <p role="status">
+              {window.voiceDesk ? error || 'Открываем запись…' : 'Нет связи с Electron'}
+            </p>
+          </main>
+        )}
+      </div>
+    </div>
   )
-}
-
-function timestamp(ms: number) {
-  const seconds = Math.floor(ms / 1000)
-  return [Math.floor(seconds / 60), seconds % 60]
-    .map((value) => String(value).padStart(2, '0'))
-    .join(':')
 }
 
 function Editor({ initial }: { initial: Transcript }) {
@@ -80,6 +97,9 @@ function Editor({ initial }: { initial: Transcript }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [mediaError, setMediaError] = useState('')
+  const [duration, setDuration] = useState(0)
+  const [selected, setSelected] = useState(initial.segments[0]?.id)
+  const speakers = [...new Set(initial.segments.map((s) => s.speaker).filter(Boolean))]
   const dirty = texts.some((text, i) => text !== saved.texts[i])
 
   async function save() {
@@ -114,48 +134,127 @@ function Editor({ initial }: { initial: Transcript }) {
 
   return (
     <>
-      <div className={styles.title}>
-        <h2>{initial.title}</h2>
-        <span role="status">
-          {saving ? 'Сохраняю…' : dirty ? 'Есть несохранённые изменения' : 'Сохранено'}
-        </span>
-        <button disabled={saving || !dirty} onClick={save}>
-          Сохранить
-        </button>
-      </div>
-      <p>Нажмите на время, чтобы услышать ноту. Исправьте текст и сохраните его перед закрытием.</p>
-      <div className={styles.lines}>
-        {initial.segments.map((s, i) => (
-          <div key={s.id}>
-            <button
-              onClick={() => play(s.startMs)}
-              aria-label={'Слушать с ' + timestamp(s.startMs)}
-            >
-              {timestamp(s.startMs)}
-            </button>
-            <textarea
-              rows={2}
-              maxLength={10000}
-              aria-label={'Реплика ' + (i + 1)}
-              value={texts[i]}
-              onChange={(event) => {
-                const value = event.currentTarget.value
-                setTexts((current) => current.map((text, index) => (index === i ? value : text)))
-              }}
+      <header className={styles.top}>
+        <span>Voice Desk</span>
+        <span>/</span>
+        <b>Расшифровки</b>
+        <span className={styles.demo}>Демо</span>
+        <Button primary icon={Save} label="Сохранить" disabled={saving || !dirty} onClick={save} />
+      </header>
+      <main tabIndex={-1} className={styles.scroll}>
+        <div className={styles.inner}>
+          <div className={styles.heading}>
+            <h1>{initial.title}</h1>
+            <Button
+              icon={Search}
+              compact
+              label="Найти и заменить"
+              disabled
+              title="Поиск появится на этапе 9"
+            />
+            <Button
+              icon={SlidersHorizontal}
+              compact
+              label="Вид расшифровки"
+              disabled
+              title="Режимы просмотра появятся на этапе 5"
             />
           </div>
-        ))}
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <audio
-        ref={audio}
-        controls
-        preload="auto"
-        aria-label="Три ноты"
-        src="voice-media://demo/audio"
+          <div className={styles.meta}>
+            <span>
+              <Clock3 size={15} />
+              {duration ? timestamp(duration) : '—'}
+            </span>
+            <span>
+              <AudioLines size={15} />
+              Демозапись
+            </span>
+            <span>Русский</span>
+            <span role="status">
+              {saving ? 'Сохраняю…' : dirty ? 'Есть несохранённые изменения' : 'Сохранено'}
+            </span>
+          </div>
+          <div className={styles.tabs}>
+            <span>Текст</span>
+            <button disabled title="Итоги появятся на этапе 10">
+              Итоги
+            </button>
+            <div className={styles.tools}>
+              <Button
+                icon={Users}
+                label="Говорящие"
+                disabled
+                title="Управление говорящими появится на этапе 6"
+              />
+              <Button
+                icon={FileText}
+                label="Сплошной текст"
+                disabled
+                title="Режимы просмотра появятся на этапе 5"
+              />
+            </div>
+          </div>
+          {initial.segments.map((s, i) => {
+            const number = s.speaker ? speakers.indexOf(s.speaker) + 1 : 0
+            return (
+              <article
+                key={s.id}
+                data-selected={selected === s.id}
+                data-speaker={number}
+                className={styles.segment}
+                onFocus={() => setSelected(s.id)}
+              >
+                {number > 0 && (
+                  <div aria-hidden className={styles.avatar}>
+                    {String(number).padStart(2, '0')}
+                  </div>
+                )}
+                <div className={styles.content}>
+                  <div className={styles.row}>
+                    {number > 0 && <strong>Говорящий {number}</strong>}
+                    <button
+                      onClick={() => {
+                        setSelected(s.id)
+                        play(s.startMs)
+                      }}
+                      aria-label={'Слушать с ' + timestamp(s.startMs)}
+                    >
+                      <Play size={13} />
+                      {timestamp(s.startMs)}
+                    </button>
+                  </div>
+                  <textarea
+                    aria-label={'Реплика ' + (i + 1)}
+                    rows={1}
+                    maxLength={10000}
+                    value={texts[i]}
+                    onChange={(event) => {
+                      const value = event.currentTarget.value
+                      setTexts((current) =>
+                        current.map((text, index) => (index === i ? value : text)),
+                      )
+                    }}
+                  />
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      </main>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+      <Player
+        doc={initial}
+        audio={audio}
+        play={play}
+        error={mediaError}
         onError={() => setMediaError('Демозвук недоступен. Текст можно редактировать.')}
+        duration={duration}
+        onDuration={setDuration}
       />
-      {mediaError && <p role="alert">{mediaError}</p>}
     </>
   )
 }

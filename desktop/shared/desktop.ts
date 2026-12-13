@@ -3,6 +3,7 @@ export interface Segment {
   startMs: number
   endMs: number
   text: string
+  speaker?: string
 }
 export interface Transcript {
   id: string

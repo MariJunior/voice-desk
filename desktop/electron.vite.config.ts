@@ -28,7 +28,7 @@ export default defineConfig({
             attrs: {
               'http-equiv': 'Content-Security-Policy',
               content:
-                "default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; media-src voice-media:",
+                "default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; connect-src 'none'; media-src voice-media:; img-src 'self' data:",
             },
           },
         ],

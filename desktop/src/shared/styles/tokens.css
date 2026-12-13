@@ -1,0 +1,135 @@
+:root {
+  --bg: #111119;
+  --side: #171720;
+  --panel: #1b1b27;
+  --line: #2b2b39;
+  --txt: #f4f3fc;
+  --soft: #c5c4d6;
+  --muted: #a19fb6;
+  --ac: #b19aff;
+  --fill: #8863f5;
+  --hover: #212130;
+  --pick: #29243f;
+  --a: #b598ff;
+  --b: #59d9d3;
+  --c: #ffa282;
+  --shadow: #07071077;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --bg: #fcfcff;
+  --side: #f3f3fa;
+  --panel: #fff;
+  --line: #dedeea;
+  --txt: #222133;
+  --soft: #434157;
+  --muted: #68677e;
+  --ac: #6840c9;
+  --fill: #7149da;
+  --hover: #efedf8;
+  --pick: #ece6ff;
+  --a: #7547d1;
+  --b: #057d7b;
+  --c: #ae492b;
+  --shadow: #22214422;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --bg: #fcfcff;
+    --side: #f3f3fa;
+    --panel: #fff;
+    --line: #dedeea;
+    --txt: #222133;
+    --soft: #434157;
+    --muted: #68677e;
+    --ac: #6840c9;
+    --fill: #7149da;
+    --hover: #efedf8;
+    --pick: #ece6ff;
+    --a: #7547d1;
+    --b: #057d7b;
+    --c: #ae492b;
+    --shadow: #22214422;
+    color-scheme: light;
+  }
+}
+:root {
+  --space: 4px;
+  --gap: 12px;
+  --radius: 8px;
+  --fast: 120ms;
+  --shadow-action: 0 2px 6px #5737ae22;
+  --mono: Consolas, monospace;
+  --small: 13px;
+  --speaker-1: var(--a);
+  --speaker-2: var(--b);
+  --speaker-3: var(--c);
+  accent-color: var(--fill);
+  font:
+    14px/1.5 'Segoe UI Variable Text',
+    'Segoe UI',
+    Arial,
+    sans-serif;
+  background: var(--bg);
+  color: var(--txt);
+}
+* {
+  box-sizing: border-box;
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+  line-height: 1.45;
+}
+button {
+  border: none;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  border-radius: var(--radius);
+  padding: 8px 11px;
+  transition: background-color var(--fast);
+}
+button:hover:enabled {
+  background-color: var(--hover);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.64;
+  color: var(--muted);
+}
+:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+svg {
+  flex-shrink: 0;
+}
+button:active:enabled {
+  filter: brightness(0.92);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

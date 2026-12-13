@@ -31,7 +31,8 @@ class Document:
         rows = source["segments"]
         segments = [
             {"id": str(i), "startMs": round(row["start"] * 1000),
-             "endMs": round(row["end"] * 1000), "text": row["text"]}
+             "endMs": round(row["end"] * 1000), "text": row["text"],
+             "speaker": row.get("speaker")}
             for i, row in enumerate(rows)
         ]
         if not segments or any(not isinstance(s["text"], str) or
@@ -81,4 +82,3 @@ def serve(root: Path):
         except (OSError, KeyError, TypeError, ValueError, AttributeError, OverflowError):
             reply["error"] = "invalidSource"
         print(json.dumps(reply, ensure_ascii=False), flush=True)
-

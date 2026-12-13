@@ -1,4 +1,6 @@
-import { app, BrowserWindow, session, ipcMain, protocol, net } from 'electron'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { windowPlacement } from './bounds'
+import { app, screen, BrowserWindow, session, ipcMain, protocol, net } from 'electron'
 import { join } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
@@ -25,12 +27,23 @@ function validEdit(edit: Edit) {
 }
 
 async function openWindow() {
+  const statePath = join(app.getPath('userData'), 'window.json')
+  let state: { bounds?: Electron.Rectangle; maximized?: boolean } | undefined
+  try {
+    state = JSON.parse(readFileSync(statePath, 'utf8'))
+  } catch {
+    /* First launch or invalid preferences. */
+  }
+  const position = (bounds?: Electron.Rectangle) =>
+    windowPlacement(
+      bounds ?? null,
+      screen.getPrimaryDisplay().workArea,
+      screen.getAllDisplays().map((d) => d.workArea),
+    )
   const window = new BrowserWindow({
     title: 'Voice Desk Studio',
-    width: 1160,
-    height: 760,
-    minWidth: 960,
-    minHeight: 640,
+    ...position(state?.bounds),
+    show: false,
     backgroundColor: '#111119',
     autoHideMenuBar: true,
     webPreferences: {
@@ -39,6 +52,48 @@ async function openWindow() {
       sandbox: true,
       nodeIntegration: false,
     },
+  })
+  // Native frame metrics settle after menu removal. Compensate for fractional
+  // DPI rounding so restoring the same rectangle repeatedly does not grow it.
+  function place(target: Electron.Rectangle) {
+    const { x, y, width, height } = target
+    window.setBounds({ x, y, width, height })
+    const actual = window.getBounds()
+    if (actual.width !== width || actual.height !== height) {
+      window.setBounds({
+        x,
+        y,
+        width: 2 * width - actual.width,
+        height: 2 * height - actual.height,
+      })
+    }
+  }
+  window.once('ready-to-show', () => {
+    place(position(state?.bounds))
+    if (state?.maximized === true) window.maximize()
+    window.show()
+  })
+  const relocate = () => {
+    if (window.isDestroyed() || window.isMaximized() || window.isMinimized()) return
+    const { x, y, width, height, minHeight, minWidth } = position(window.getBounds())
+    window.setMinimumSize(minWidth, minHeight)
+    place({ x, y, width, height })
+  }
+  screen.on('display-removed', relocate)
+  screen.on('display-metrics-changed', relocate)
+  window.on('close', () => {
+    try {
+      writeFileSync(
+        statePath,
+        JSON.stringify({ bounds: window.getNormalBounds(), maximized: window.isMaximized() }),
+      )
+    } catch {
+      console.warn('Could not save window position')
+    }
+  })
+  window.once('closed', () => {
+    screen.off('display-removed', relocate)
+    screen.off('display-metrics-changed', relocate)
   })
   const profile = app.commandLine.hasSwitch('user-data-dir')
     ? app.getPath('userData')
