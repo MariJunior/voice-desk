@@ -2,10 +2,16 @@
 import subprocess
 import time
 import traceback
-from desk_core import ROOT, Mutex, Scanner, connect, legacy_active, setting, update
+from desk_core import ROOT, Mutex, Scanner, connect, legacy_active, next_url_import, recover_url_imports, setting, update
 
 def open_panel():
-    subprocess.Popen([str(ROOT/'.tui-venv/Scripts/python.exe'),str(ROOT/'desk_launch.py')], creationflags=subprocess.CREATE_NO_WINDOW)
+    # A TUI process can survive without a visible Windows Terminal tab after
+    # login/session recovery. Force the launcher to replace that stale hidden
+    # instance so a newly discovered recording always gets a visible panel.
+    subprocess.Popen(
+        [str(ROOT/'.tui-venv/Scripts/python.exe'), str(ROOT/'desk_launch.py'), '--restart'],
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
 
 def main():
     lock = Mutex('VoiceDeskService')
@@ -17,11 +23,16 @@ def main():
     engine_lock = Mutex('VoiceDeskEngine')
     if worker_lock.acquired and engine_lock.acquired:
         with connect() as db:
-            db.execute("UPDATE jobs SET status='interrupted',stage='Прервано — выберите режим для повтора' WHERE status='running'")
+            db.execute("UPDATE jobs SET status='interrupted',error='',stage='Прервано на этапе: ' || COALESCE(NULLIF(stage,''),'неизвестно') || '. Настройки и контрольные точки сохранены — нажмите Продолжить' WHERE status='running'")
     worker_lock.close()
     engine_lock.close()
+    importer_lock = Mutex('VoiceDeskMediaImporter')
+    if importer_lock.acquired:
+        recover_url_imports()
+    importer_lock.close()
     child = None
-    if any(r['status'] in ('waiting','draft') for r in __import__('desk_core').jobs()):
+    media_child = None
+    if any(r['status'] in ('waiting','draft','error','interrupted') for r in __import__('desk_core').jobs()):
         open_panel()
     while True:
         try:
@@ -32,6 +43,19 @@ def main():
                 open_panel()
             if child is not None and child.poll() is not None:
                 child = None
+            if media_child is not None and media_child.poll() is not None:
+                media_child = None
+                open_panel()
+            importer_probe = Mutex('VoiceDeskMediaImporter')
+            importer_idle = importer_probe.acquired
+            importer_probe.close()
+            if importer_idle and media_child is None:
+                import_id = next_url_import()
+                if import_id:
+                    log = ROOT/'logs'/'media-import.log'
+                    log.parent.mkdir(exist_ok=True)
+                    with log.open('a',encoding='utf-8') as output:
+                        media_child = subprocess.Popen([str(ROOT/'.tui-venv/Scripts/python.exe'),'-u',str(ROOT/'media_import.py'),str(import_id)],stdout=output,stderr=output,creationflags=subprocess.CREATE_NO_WINDOW)
             probe = Mutex('VoiceDeskWorker')
             engine_probe = Mutex('VoiceDeskEngine')
             idle = probe.acquired and engine_probe.acquired
@@ -39,7 +63,7 @@ def main():
             engine_probe.close()
             if idle and child is None and not blocked:
                 with connect() as db:
-                    db.execute("UPDATE jobs SET status='interrupted',stage='Прервано — можно повторить' WHERE status='running'")
+                    db.execute("UPDATE jobs SET status='interrupted',error='',stage='Прервано на этапе: ' || COALESCE(NULLIF(stage,''),'неизвестно') || '. Настройки и контрольные точки сохранены — нажмите Продолжить' WHERE status='running'")
                     row = db.execute("SELECT id FROM jobs WHERE status='queued' ORDER BY COALESCE(position,id*1024),id LIMIT 1").fetchone()
                 if row:
                     log = ROOT/'logs'/'desk-worker.log'

@@ -1,0 +1,9 @@
+{
+  "modes": {
+    "fast": "gigaam-fast",
+    "whisperx": "gigaam-quality"
+  },
+  "options": {
+    "vad_threshold": 0.35
+  }
+}

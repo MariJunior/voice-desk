@@ -14,7 +14,7 @@ Run the installer from PowerShell:
 powershell -ExecutionPolicy Bypass -File .\scripts\Install.ps1
 ```
 
-It creates three isolated environments inside the install directory. It does not edit an existing Voice Desk installation unless the same `-InstallDir` is explicitly supplied. Review generated `config.json` and `summary-config.json`, then open `Open-VoiceDesk.cmd`.
+It creates three isolated environments inside the install directory. The Textual environment also contains yt-dlp and its recommended default dependencies. Use an empty destination for installation. For existing installations see [code updates](WORKSPACE.md). Review generated `config.json`, `summary-config.json`, and `media-config.json`, then open `Open-VoiceDesk.cmd`.
 
 For automatic startup, create a user Startup-folder shortcut to `Open-VoiceDesk.cmd`. This starts after interactive Windows sign-in, not while the computer is asleep or before login.
 

@@ -8,7 +8,7 @@ jobs:
     runs-on: windows-latest
     strategy:
       matrix:
-        test: [test_queue_order.py, test_reconcile.py, test_voice_desk.py]
+        test: [test_queue_order.py, test_reconcile.py, test_voice_desk.py, test_asr_profiles.py]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

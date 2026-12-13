@@ -1,0 +1,2 @@
+docs/prototype/voice-desk-v5.html -text -diff
+scripts/*.cmd text eol=crlf
