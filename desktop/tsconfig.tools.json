@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {},
+  "include": ["*.config.ts", "tests", "shared", "src/env.d.ts"]
+}

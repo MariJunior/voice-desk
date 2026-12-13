@@ -7,7 +7,7 @@
 | `src/voice_desk/` | Python, общая очередь, обработка и Textual |
 | `scripts/`, `examples/`, `tests/` | Установка, обновление, образцы настроек и проверки |
 | [Прототип v5](prototype/voice-desk-v5.html) | Согласованный 12 декабря 2026 года автономный HTML с демозвуком |
-| `desktop/` | Планируемое место для клиента React и TypeScript в том же репозитории |
+| `desktop/` | [Клиент Electron, React и TypeScript](desktop/README.md) и изолированные тесты |
 | Папка установки | Исполняемые копии, окружения, персональные настройки, локальные сценарии запуска |
 | `incoming/`, `state/`, `models/`, `logs/`, `transcripts/`, `whisperx-transcripts/` в установке | Аудио, очередь SQLite, контрольные точки, модели, журналы и результаты |
 

@@ -1,0 +1,22 @@
+body {
+  margin: 0;
+  background: #111119;
+  color: #f4f3fc;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+}
+.screen {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  justify-items: center;
+}
+.screen h1 {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin: 16px 0 6px;
+}
+.screen p {
+  color: #b4b1c8;
+  font-size: 15px;
+  margin: 0;
+}
