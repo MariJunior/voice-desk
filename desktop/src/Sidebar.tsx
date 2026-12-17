@@ -13,11 +13,15 @@ import etch from './assets/etch.svg'
 import styles from './App.module.css'
 
 export function Sidebar({
-  title,
+  recent,
+  open,
+  list,
   collapsed,
   toggle,
 }: {
-  title?: string
+  recent: { id: string; title: string }[]
+  open: (id: string) => void
+  list?: () => void
   collapsed: boolean
   toggle: () => void
 }) {
@@ -60,7 +64,7 @@ export function Sidebar({
           label="Расшифровки"
           compact={collapsed}
           aria-current="page"
-          onClick={focusText}
+          onClick={list ?? focusText}
         />
         <Button
           icon={Inbox}
@@ -77,10 +81,19 @@ export function Sidebar({
           title="Модели · в будущей версии"
         />
       </nav>
-      {title && !collapsed && (
+      {recent.length > 0 && !collapsed && (
         <>
           <p className={styles.label}>Недавние</p>
-          <Button icon={AudioLines} label={title} className={styles.recent} onClick={focusText} />
+          {recent.map((c) => (
+            <Button
+              key={c.id}
+              icon={AudioLines}
+              title={c.title}
+              label={c.title}
+              className={styles.recent}
+              onClick={() => open(c.id)}
+            />
+          ))}
         </>
       )}
       <div className={styles.art}>{!collapsed && <img src={etch} alt="" />}</div>

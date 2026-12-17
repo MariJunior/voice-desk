@@ -15,6 +15,7 @@ it('reports a missing preload', () => {
 
 function setup(save: ReturnType<typeof vi.fn>) {
   vi.stubGlobal('voiceDesk', {
+    list: async () => null,
     open: async () => ({
       id: 'demo',
       revision: 4,

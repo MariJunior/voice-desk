@@ -67,8 +67,7 @@ class Document:
             return {"revision": revision + 1}
 
 
-def serve(root: Path):
-    document = Document(root)
+def serve_document(document):
     for line in sys.stdin:
         reply = {"id": None}
         try:
@@ -82,3 +81,7 @@ def serve(root: Path):
         except (OSError, KeyError, TypeError, ValueError, AttributeError, OverflowError):
             reply["error"] = "invalidSource"
         print(json.dumps(reply, ensure_ascii=False), flush=True)
+
+
+def serve(root: Path):
+    serve_document(Document(root))

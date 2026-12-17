@@ -300,3 +300,28 @@
     padding-inline: 5px;
   }
 }
+.sidebar .recent {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  max-height: 54px;
+  overflow: hidden;
+}
+.heading h1 {
+  overflow-wrap: anywhere;
+}
+.segment {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 94px;
+}
+.sidebar .label {
+  margin-top: 10px;
+}
+.sidebar .bottom {
+  margin-top: auto;
+}
+.sidebar nav,
+.sidebar .bottom,
+.sidebar .recent {
+  flex-shrink: 0;
+}

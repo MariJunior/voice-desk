@@ -12,6 +12,7 @@ export function timestamp(ms: number) {
 }
 
 interface Props {
+  media: string
   doc: Transcript
   audio: RefObject<HTMLAudioElement | null>
   play: (ms: number) => void
@@ -21,7 +22,7 @@ interface Props {
   onDuration: (duration: number) => void
 }
 
-export function Player({ doc, audio, play, error, onError, duration, onDuration }: Props) {
+export function Player({ media, doc, audio, play, error, onError, duration, onDuration }: Props) {
   const [position, setPosition] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [muted, setMuted] = useState(false)
@@ -34,7 +35,7 @@ export function Player({ doc, audio, play, error, onError, duration, onDuration 
         ref={audio}
         preload="auto"
         aria-label={doc.title}
-        src="voice-media://demo/audio"
+        src={media}
         onDurationChange={(e) => {
           if (Number.isFinite(e.currentTarget.duration)) onDuration(e.currentTarget.duration * 1000)
         }}
@@ -51,23 +52,27 @@ export function Player({ doc, audio, play, error, onError, duration, onDuration 
       <div className={styles.track}>
         <svg viewBox="0 0 720 46" preserveAspectRatio="none" aria-hidden="true">
           {/* Diagram of the three synthetic tones and pauses, not a decoded waveform. */}
-          {Array.from({ length: 180 }, (_, i) => {
-            const time = (i / 180) * duration
-            const segment = doc.segments.find((s) => s.startMs <= time && time < s.endMs)
-            const amplitude = segment
-              ? 5 + Math.abs(Math.sin(i * 0.72) * Math.cos(i * 0.17)) * 16
-              : 1
-            return (
-              <path
-                key={i}
-                d={'M' + (i * 4 + 1) + ' ' + (23 - amplitude) + 'v' + 2 * amplitude}
-                stroke={time < position ? 'var(--ac)' : 'var(--muted)'}
-                opacity={time < position ? 1 : 0.6}
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            )
-          })}
+          {doc.demo ? (
+            Array.from({ length: 180 }, (_, i) => {
+              const time = (i / 180) * duration
+              const segment = doc.segments.find((s) => s.startMs <= time && time < s.endMs)
+              const amplitude = segment
+                ? 5 + Math.abs(Math.sin(i * 0.72) * Math.cos(i * 0.17)) * 16
+                : 1
+              return (
+                <path
+                  key={i}
+                  d={'M' + (i * 4 + 1) + ' ' + (23 - amplitude) + 'v' + 2 * amplitude}
+                  stroke={time < position ? 'var(--ac)' : 'var(--muted)'}
+                  opacity={time < position ? 1 : 0.6}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              )
+            })
+          ) : (
+            <path stroke="var(--muted)" strokeWidth="3" d="M0 23h720" />
+          )}
           <path
             stroke="var(--b)"
             strokeWidth="2"

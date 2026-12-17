@@ -1,0 +1,70 @@
+.library {
+  flex: 1;
+  overflow: auto;
+  padding: 32px 4.7%;
+}
+.library header,
+.filters,
+.card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.library header span,
+.library small,
+.library time {
+  font-size: 13px;
+  color: var(--muted);
+}
+.library header button {
+  margin-left: auto;
+  color: var(--ac);
+}
+.filters {
+  margin: 24px 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filters input,
+.filters select {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  min-width: 0;
+}
+.filters input {
+  flex: 1;
+  min-width: 165px;
+}
+.card {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  padding: 17px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.card svg {
+  color: var(--ac);
+  width: 20px;
+}
+.card span {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.card strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.card em,
+.library p {
+  font-style: normal;
+  color: var(--c);
+}
+.card time {
+  font-family: var(--mono);
+}

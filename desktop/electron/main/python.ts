@@ -8,12 +8,15 @@ interface Pending {
   timer: NodeJS.Timeout
 }
 
-export function startEditor(desktop: string, profile: string) {
-  const child = spawn(
-    process.env.VOICE_DESK_PYTHON || 'python',
-    ['-B', '-X', 'utf8', join(desktop, 'tests', 'fixtures', 'demo_api.py'), profile],
-    { windowsHide: true, stdio: 'pipe' },
-  )
+export function startEditor(desktop: string, profile: string, root?: string) {
+  const args = root
+    ? ['-m', 'editor', root]
+    : [join(desktop, 'tests', 'fixtures', 'demo_api.py'), profile]
+  const child = spawn(process.env.VOICE_DESK_PYTHON || 'python', ['-B', '-X', 'utf8', ...args], {
+    cwd: join(desktop, '../src/voice_desk'),
+    windowsHide: true,
+    stdio: 'pipe',
+  })
   const pending = new Map<number, Pending>()
   let sequence = 0
   let closed = false
@@ -62,7 +65,7 @@ export function startEditor(desktop: string, profile: string) {
   }, stop)
   return {
     stop,
-    async request(method: 'open' | 'save', params?: unknown) {
+    async request(method: 'open' | 'save' | 'list' | 'link', params?: unknown) {
       await ready
       return call(method, params)
     },

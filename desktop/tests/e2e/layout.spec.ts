@@ -5,7 +5,11 @@ import { join, resolve } from 'node:path'
 
 test('keyboard, theme changes and window state survive a restart', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'studio-layout-'))
-  const launch = () => electron.launch({ args: [resolve('.'), '--user-data-dir=' + profile] })
+  const launch = () =>
+    electron.launch({
+      env: { ...process.env, VOICE_DESK_DEMO: '1' },
+      args: [resolve('.'), '--user-data-dir=' + profile],
+    })
   try {
     const app = await launch()
     let bounds

@@ -1,6 +1,7 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { windowPlacement } from './bounds'
-import { app, screen, BrowserWindow, session, ipcMain, protocol, net } from 'electron'
+import { dialog, app, screen, BrowserWindow, session, ipcMain, protocol, net } from 'electron'
 import { join } from 'node:path'
 import { mkdir } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
@@ -21,7 +22,7 @@ function validEdit(edit: Edit) {
     Number.isSafeInteger(edit.revision) &&
     edit.revision >= 0 &&
     Array.isArray(edit.texts) &&
-    edit.texts.length === 3 &&
+    edit.texts.length > 0 &&
     edit.texts.every((t) => typeof t === 'string' && t.length <= 10000)
   )
 }
@@ -99,17 +100,73 @@ async function openWindow() {
     ? app.getPath('userData')
     : join(app.getPath('temp'), 'voice-desk-studio-demo')
   await mkdir(profile, { recursive: true })
-  const editor = startEditor(app.getAppPath(), profile)
+  const configured = process.env.VOICE_DESK_ROOT
+  const nearby = join(app.getAppPath(), '../../../../VoiceTranscriber')
+  const root =
+    process.env.VOICE_DESK_DEMO === '1'
+      ? undefined
+      : configured || (existsSync(join(nearby, 'state', 'desk.sqlite3')) ? nearby : undefined)
+  const editor = startEditor(app.getAppPath(), profile, root)
   app.once('before-quit', editor.stop)
-  const audio = pathToFileURL(join(profile, 'demo-v1', 'incoming', 'Три ноты.wav'))
+  let media: { url: string; path: string } | undefined
   protocol.handle('voice-media', (request) => {
-    if (request.url !== 'voice-media://demo/audio' || request.method !== 'GET')
+    if (!media || request.url !== media.url || request.method !== 'GET')
       return new Response(null, { status: 404 })
-    return net.fetch(audio.href, { headers: request.headers })
+    return net.fetch(pathToFileURL(media.path).href, { headers: request.headers })
   })
-  ipcMain.handle('document:open', (event) => {
-    if (event.senderFrame !== window.webContents.mainFrame) throw new Error('invalid')
-    return editor.request('open')
+  function check(event: Electron.IpcMainInvokeEvent, id?: string) {
+    if (
+      event.senderFrame !== window.webContents.mainFrame ||
+      (id !== undefined && (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id)))
+    )
+      throw new Error('invalid')
+  }
+  ipcMain.handle('library:list', (event) => {
+    check(event)
+    return root ? editor.request('list') : null
+  })
+  ipcMain.handle('document:open', async (event, id?: string) => {
+    check(event, id)
+    if (root && !id) throw new Error('invalid')
+    const { mediaPath, ...doc } = (await editor.request('open', { id })) as {
+      mediaPath?: string
+      id: string
+    }
+    const path = root ? mediaPath : join(profile, 'demo-v1', 'incoming', 'Три ноты.wav')
+    media = path ? { url: 'voice-media://local/' + randomUUID(), path } : undefined
+    return { ...doc, mediaUrl: media?.url, demo: !root }
+  })
+  ipcMain.handle('document:link', async (event, id: string) => {
+    check(event, id)
+    if (!root || !id) throw new Error('invalid')
+    const selection = await dialog.showOpenDialog(window, {
+      title: 'Выберите исходную запись',
+      defaultPath: join(root, 'incoming'),
+      properties: ['openFile'],
+      filters: [
+        {
+          name: 'Аудио и видео',
+          extensions: [
+            'wav',
+            'mp3',
+            'm4a',
+            'aac',
+            'flac',
+            'opus',
+            'ogg',
+            'mp4',
+            'mkv',
+            'mov',
+            'webm',
+            'avi',
+            'm4v',
+            'wma',
+          ],
+        },
+      ],
+    })
+    if (selection.canceled) return false
+    return editor.request('link', { id, path: selection.filePaths[0] })
   })
   ipcMain.handle('document:save', (event, edit: Edit) => {
     if (event.senderFrame !== window.webContents.mainFrame || !validEdit(edit))

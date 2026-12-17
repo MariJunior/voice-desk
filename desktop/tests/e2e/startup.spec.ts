@@ -10,7 +10,11 @@ async function createProfile() {
 
 test('plays a timestamp, saves and reopens without modifying the source', async () => {
   const profile = await createProfile()
-  const launch = () => electron.launch({ args: [resolve('.'), '--user-data-dir=' + profile] })
+  const launch = () =>
+    electron.launch({
+      env: { ...process.env, VOICE_DESK_DEMO: '1' },
+      args: [resolve('.'), '--user-data-dir=' + profile],
+    })
   const original = join(profile, 'demo-v1', 'whisperx-transcripts', 'Диалог', 'transcript.json')
   const digest = async () =>
     createHash('sha256')
@@ -87,7 +91,7 @@ test('reports an unavailable Python executable', async () => {
   try {
     const app = await electron.launch({
       args: [resolve('.'), '--user-data-dir=' + profile],
-      env: { ...process.env, VOICE_DESK_PYTHON: join(profile, 'absent.exe') },
+      env: { ...process.env, VOICE_DESK_DEMO: '1', VOICE_DESK_PYTHON: join(profile, 'absent.exe') },
     })
     try {
       const page = await app.firstWindow()
